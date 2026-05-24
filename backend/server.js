@@ -2,14 +2,14 @@ const express = require('express');
 const cors = require('cors');
 const axios = require('axios');
 const sqlite3 = require('sqlite3').verbose();
-const dotenv = require('dotenv');
-const path = require('path');
-
-dotenv.config();
 
 const app = express();
 app.use(cors());
 app.use(express.json());
+
+// ─── API KEY hardcoded ─────────────────────────────────────────
+const WEATHER_API_KEY = "9ee0b05af2175c8003514f75f820a5ea";
+const PORT = 5000;
 
 // ─── Database Setup ───────────────────────────────────────────
 const db = new sqlite3.Database('./weather.db', (err) => {
@@ -38,13 +38,11 @@ app.post('/api/weather', async (req, res) => {
   if (!location) return res.status(400).json({ error: 'Location is required' });
 
   try {
-    const apiKey = process.env.OPENWEATHER_API_KEY;
     const weatherRes = await axios.get(
-      `https://api.openweathermap.org/data/2.5/weather?q=${location}&appid=${apiKey}&units=metric`
+      `https://api.openweathermap.org/data/2.5/weather?q=${location}&appid=${WEATHER_API_KEY}&units=metric`
     );
     const data = weatherRes.data;
 
-    // Save to DB
     db.run(
       `INSERT INTO weather_searches (location, temperature, description, humidity, wind_speed, data_json)
        VALUES (?, ?, ?, ?, ?, ?)`,
@@ -74,9 +72,8 @@ app.get('/api/forecast', async (req, res) => {
   if (!location) return res.status(400).json({ error: 'Location is required' });
 
   try {
-    const apiKey = process.env.OPENWEATHER_API_KEY;
     const forecastRes = await axios.get(
-      `https://api.openweathermap.org/data/2.5/forecast?q=${location}&appid=${apiKey}&units=metric`
+      `https://api.openweathermap.org/data/2.5/forecast?q=${location}&appid=${WEATHER_API_KEY}&units=metric`
     );
     res.json({ success: true, data: forecastRes.data });
   } catch (err) {
@@ -88,9 +85,8 @@ app.get('/api/forecast', async (req, res) => {
 app.get('/api/weather/coords', async (req, res) => {
   const { lat, lon } = req.query;
   try {
-    const apiKey = process.env.OPENWEATHER_API_KEY;
     const weatherRes = await axios.get(
-      `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${apiKey}&units=metric`
+      `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${WEATHER_API_KEY}&units=metric`
     );
     res.json({ success: true, data: weatherRes.data });
   } catch (err) {
@@ -153,5 +149,4 @@ app.get('/api/export', (req, res) => {
 });
 
 // ─── Start Server ─────────────────────────────────────────────
-const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`✅ Backend running on http://localhost:${PORT}`));
